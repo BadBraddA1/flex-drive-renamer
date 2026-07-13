@@ -5,7 +5,8 @@
   "type": "module",
   "bin": {
     "flex-drive-renamer": "./src/cli.js",
-    "flexdr": "./src/cli.js"
+    "flexdr": "./src/cli.js",
+    "flexdrive": "./src/cli.js"
   },
   "scripts": {
     "start": "node src/cli.js",

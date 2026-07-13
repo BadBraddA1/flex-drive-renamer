@@ -1,4 +1,6 @@
-# Flex Drive Renamer (`/flexdr`)
+# Flex Drive Renamer (`/flexdr` · `/flexdrive`)
+
+Part of **[Flex Fleet](https://github.com/BadBraddA1/flex-fleet)** — Fogarty Services Inc tooling for Flex.
 
 TUI tool: load a **Flex CSV** (Barcode + Stencil/name), plug in a USB stick, **scan the barcode**, and rename the volume to **`FSI_D_040`** (Fogarty Services Inc + drive number from the stencil).
 
@@ -102,6 +104,19 @@ Override the prefix if needed: `--prefix FSI_D_`
 npm test
 npm run demo
 ```
+
+## Flex Fleet
+
+```bash
+~/flex-fleet/bin/install-fleet.sh
+```
+
+| Command | Tool |
+|---------|------|
+| `/flexac` | [flex-auto-counter](https://github.com/BadBraddA1/flex-auto-counter) — stencil auto counter |
+| `/flexdr` / `/flexdrive` | This tool — barcode → `FSI_D_040` |
+
+Hub: https://github.com/BadBraddA1/flex-fleet
 
 ## Repo
 

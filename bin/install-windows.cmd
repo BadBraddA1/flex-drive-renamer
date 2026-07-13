@@ -8,8 +8,11 @@ mkdir "%SHIM%" 2>nul
 echo @echo off> "%SHIM%\flexdr.cmd"
 echo node "%ROOT%\src\cli.js" %%*>> "%SHIM%\flexdr.cmd"
 
+echo @echo off> "%SHIM%\flexdrive.cmd"
+echo node "%ROOT%\src\cli.js" %%*>> "%SHIM%\flexdrive.cmd"
+
 echo.
-echo Installed: %SHIM%\flexdr.cmd
+echo Installed: %SHIM%\flexdr.cmd and flexdrive.cmd
 echo.
 echo Add this folder to your User PATH (one time):
 echo   %SHIM%

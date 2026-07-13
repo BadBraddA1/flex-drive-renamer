@@ -23,8 +23,16 @@ function flexdr() {
 function '/flexdr'() {
   "\$HOME/.local/bin/flexdr" "\$@"
 }
+function flexdrive() {
+  "\$HOME/.local/bin/flexdr" "\$@"
+}
+function '/flexdrive'() {
+  "\$HOME/.local/bin/flexdr" "\$@"
+}
 EOF
-  echo "Added flexdr and /flexdr to $ZSHENV"
+  echo "Added flexdr / flexdrive slash commands to $ZSHENV"
 fi
 
-echo "Done. Open a new terminal tab, then try: /flexdr --help"
+ln -sfn "$LOCAL_BIN/flexdr" "$LOCAL_BIN/flexdrive"
+
+echo "Done. Open a new terminal tab, then try: /flexdr --help  (or /flexdrive)"
