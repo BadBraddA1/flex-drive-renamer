@@ -1,6 +1,6 @@
 # Flex Drive Renamer (`/flexdr`)
 
-TUI tool: load a **Flex CSV** (Barcode + Stencil/name), plug in a USB stick, **scan the barcode**, and rename the volume to the matching drive name (e.g. `USB Drive - 040`).
+TUI tool: load a **Flex CSV** (Barcode + Stencil/name), plug in a USB stick, **scan the barcode**, and rename the volume to **`FSI_D_040`** (Fogarty Services Inc + drive number from the stencil).
 
 **Windows and macOS.**
 
@@ -66,17 +66,25 @@ Barcode,Stencil
 1017048,USB Drive - 040
 ```
 
-## FAT label length note
+## Volume label format
 
-Many USB sticks are **FAT32/exFAT** and only allow short volume names (~11–15 characters).  
-`USB Drive - 040` is 16 characters, so on FAT the tool **auto-shortens** (e.g. `UD-040`).  
-**NTFS** keeps the full stencil name (up to 32 chars).
+Fogarty Services Inc drives are renamed:
+
+```text
+USB Drive - 040  →  FSI_D_040
+USB Drive - 022  →  FSI_D_022
+```
+
+Override the prefix if needed: `--prefix FSI_D_`
+
+`FSI_D_040` is 9 characters, so it fits **FAT32** and **NTFS**.
 
 ## Flags
 
 | Flag | Meaning |
 |------|---------|
 | `--csv <path>` | Flex export path |
+| `--prefix <str>` | Volume prefix (default `FSI_D_`) |
 | `--dry-run` | Match only; don’t rename |
 | `--drive <id>` | Force target (`E` on Windows, volume name on macOS) |
 | `--help` | Help |

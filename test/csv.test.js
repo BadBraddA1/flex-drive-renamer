@@ -7,6 +7,7 @@ import {
   loadFlexCsv,
   lookupBarcode,
   sanitizeVolumeLabel,
+  buildVolumeLabel,
 } from "../src/csv.js";
 import { fitLabelForFs } from "../src/drives.js";
 
@@ -29,8 +30,16 @@ describe("parseCsv", () => {
   });
 });
 
+describe("buildVolumeLabel", () => {
+  it("builds FSI_D_040 from Flex stencil", () => {
+    assert.equal(buildVolumeLabel("USB Drive - 040"), "FSI_D_040");
+    assert.equal(buildVolumeLabel("USB Drive - 022"), "FSI_D_022");
+    assert.equal(buildVolumeLabel("USB Drive - 7"), "FSI_D_007");
+  });
+});
+
 describe("loadFlexCsv", () => {
-  it("maps barcode to stencil from sample Flex export", () => {
+  it("maps barcode to FSI_D_ label from sample Flex export", () => {
     const catalog = loadFlexCsv(sample);
     assert.equal(catalog.count, 5);
     assert.equal(catalog.barcodeColumn, "Barcode");
@@ -38,6 +47,7 @@ describe("loadFlexCsv", () => {
     assert.deepEqual(lookupBarcode(catalog, "1017048"), {
       barcode: "1017048",
       name: "USB Drive - 040",
+      label: "FSI_D_040",
     });
     assert.equal(lookupBarcode(catalog, "999"), null);
   });
@@ -50,11 +60,7 @@ describe("sanitizeVolumeLabel", () => {
 });
 
 describe("fitLabelForFs", () => {
-  it("keeps full name on NTFS", () => {
-    assert.equal(fitLabelForFs("USB Drive - 040", "NTFS"), "USB Drive - 040");
-  });
-
-  it("shortens for FAT32", () => {
-    assert.equal(fitLabelForFs("USB Drive - 040", "FAT32"), "UD-040");
+  it("keeps FSI_D_040 on FAT32 (9 chars)", () => {
+    assert.equal(fitLabelForFs("FSI_D_040", "FAT32"), "FSI_D_040");
   });
 });

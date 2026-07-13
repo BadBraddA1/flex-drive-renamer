@@ -1,4 +1,15 @@
 import fs from "node:fs";
+import {
+  buildVolumeLabel,
+  DEFAULT_LABEL_PREFIX,
+  sanitizeVolumeLabel,
+} from "./labels.js";
+
+export {
+  buildVolumeLabel,
+  DEFAULT_LABEL_PREFIX,
+  sanitizeVolumeLabel,
+} from "./labels.js";
 
 /**
  * Minimal CSV parse (handles quotes and commas inside quotes).
@@ -98,10 +109,10 @@ function findColumnIndex(headers, aliases) {
 }
 
 /**
- * Load Flex CSV → Map barcode → { barcode, name, raw }
- * Prefers Stencil for the volume label.
+ * Load Flex CSV → Map barcode → { barcode, name, label }
+ * name = Stencil from Flex; label = volume name (default FSI_D_040).
  */
-export function loadFlexCsv(filePath) {
+export function loadFlexCsv(filePath, { labelPrefix = DEFAULT_LABEL_PREFIX } = {}) {
   const text = fs.readFileSync(filePath, "utf8").replace(/^\uFEFF/, "");
   const rows = parseCsv(text);
   if (rows.length < 2) {
@@ -112,8 +123,6 @@ export function loadFlexCsv(filePath) {
   let barcodeIdx = findColumnIndex(headers, BARCODE_ALIASES);
   let nameIdx = findColumnIndex(headers, NAME_ALIASES);
 
-  // Prefer stencil over serial if both match NAME_ALIASES order — already ordered
-  // If "serial number" won but "stencil" exists, prefer stencil
   const stencilIdx = findColumnIndex(headers, ["stencil"]);
   if (stencilIdx !== -1) nameIdx = stencilIdx;
 
@@ -128,7 +137,7 @@ export function loadFlexCsv(filePath) {
     );
   }
 
-  /** @type {Map<string, { barcode: string, name: string }>} */
+  /** @type {Map<string, { barcode: string, name: string, label: string }>} */
   const byBarcode = new Map();
   let skipped = 0;
 
@@ -142,29 +151,19 @@ export function loadFlexCsv(filePath) {
       skipped += 1;
       continue;
     }
-    byBarcode.set(barcode, { barcode, name });
+    const label = buildVolumeLabel(name, { prefix: labelPrefix });
+    byBarcode.set(barcode, { barcode, name, label });
   }
 
   return {
     path: filePath,
     barcodeColumn: headers[barcodeIdx],
     nameColumn: headers[nameIdx],
+    labelPrefix,
     count: byBarcode.size,
     skipped,
     byBarcode,
   };
-}
-
-/**
- * Volume labels: strip characters that break FAT/NTFS labels.
- * NTFS allows more; FAT is pickier — keep it conservative.
- */
-export function sanitizeVolumeLabel(name) {
-  return String(name)
-    .replace(/[<>:"/\\|?*\x00-\x1f]/g, "")
-    .replace(/\s+/g, " ")
-    .trim()
-    .slice(0, 32); // NTFS max 32; FAT16/32 often 11 — we still allow 32 and warn on FAT
 }
 
 export function lookupBarcode(catalog, scanned) {

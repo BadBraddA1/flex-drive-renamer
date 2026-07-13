@@ -47,6 +47,7 @@ Workflow:
 
 Options:
   --csv <path>     Flex export CSV
+  --prefix <str>   Volume prefix (default: FSI_D_ → FSI_D_040)
   --dry-run        Look up only; do not rename
   --drive <id>     Force drive (Windows letter e.g. E, or macOS volume name)
   --help, -h
@@ -58,6 +59,7 @@ function parseArgs(argv) {
     csv: null,
     dryRun: false,
     drive: null,
+    prefix: "FSI_D_",
     help: false,
   };
   for (let i = 0; i < argv.length; i++) {
@@ -80,6 +82,9 @@ function parseArgs(argv) {
         break;
       case "--drive":
         args.drive = next();
+        break;
+      case "--prefix":
+        args.prefix = next();
         break;
       default:
         throw new Error(`Unknown argument: ${a}`);
@@ -224,7 +229,7 @@ async function runSession(rl, { catalog, dryRun, drive: forcedDrive }) {
     }
 
     console.log(
-      `${GREEN}Match:${RESET} ${BOLD}${match.barcode}${RESET} → ${BOLD}${match.name}${RESET}`
+      `${GREEN}Match:${RESET} ${BOLD}${match.barcode}${RESET} → stencil ${DIM}${match.name}${RESET} → volume ${BOLD}${match.label}${RESET}`
     );
 
     let target;
@@ -247,16 +252,16 @@ async function runSession(rl, { catalog, dryRun, drive: forcedDrive }) {
 
     if (dryRun) {
       console.log(
-        `${YELLOW}Dry run:${RESET} would rename → ${BOLD}${match.name}${RESET}`
+        `${YELLOW}Dry run:${RESET} would rename → ${BOLD}${match.label}${RESET}`
       );
-      recent.push({ barcode: match.barcode, name: match.name });
+      recent.push({ barcode: match.barcode, name: match.label });
       done += 1;
       await rl.question(`${DIM}Enter for next…${RESET} `);
       continue;
     }
 
     const confirm = (
-      await ask(rl, `Rename to “${match.name}”? (y/n)`, { defaultValue: "y" })
+      await ask(rl, `Rename to “${match.label}”? (y/n)`, { defaultValue: "y" })
     ).toLowerCase();
     if (confirm !== "y" && confirm !== "yes") {
       console.log("Skipped.");
@@ -264,12 +269,14 @@ async function runSession(rl, { catalog, dryRun, drive: forcedDrive }) {
     }
 
     try {
-      const updated = await renameDrive(target, match.name);
+      const updated = await renameDrive(target, match.label, {
+        labelMode: "full",
+      });
       done += 1;
-      recent.push({ barcode: match.barcode, name: match.name });
-      showStatus(base(`Renamed → ${updated.label || match.name}`));
+      recent.push({ barcode: match.barcode, name: match.label });
+      showStatus(base(`Renamed → ${updated.label || match.label}`));
       console.log(
-        `${GREEN}${BOLD}Done.${RESET} ${target.path} is now ${BOLD}${match.name}${RESET}`
+        `${GREEN}${BOLD}Done.${RESET} ${target.path} is now ${BOLD}${updated.label || match.label}${RESET}`
       );
       console.log(`${DIM}Unplug and grab the next drive when ready.${RESET}\n`);
     } catch (err) {
@@ -303,18 +310,18 @@ async function main() {
 
   try {
     const csvPath = await pickCsv(rl, args.csv);
-    const catalog = loadFlexCsv(csvPath);
+    const catalog = loadFlexCsv(csvPath, { labelPrefix: args.prefix });
 
     console.log(
       `${GREEN}Loaded ${catalog.count} barcodes${RESET} from ${path.basename(csvPath)}` +
+        ` ${DIM}(labels like ${args.prefix}040)${RESET}` +
         (catalog.skipped ? ` ${DIM}(${catalog.skipped} rows skipped)${RESET}` : "")
     );
 
-    if (args.dryRun && args.csv && process.argv.includes("--dry-run") && !process.stdin.isTTY) {
-      // non-interactive demo path
+    if (args.dryRun && args.csv && !process.stdin.isTTY) {
       console.log("Dry-run catalog OK.");
       for (const [, row] of [...catalog.byBarcode.entries()].slice(0, 5)) {
-        console.log(`  ${row.barcode} → ${row.name}`);
+        console.log(`  ${row.barcode} → ${row.name} → ${row.label}`);
       }
       return;
     }
