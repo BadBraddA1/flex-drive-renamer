@@ -38,15 +38,15 @@ git clone https://github.com/BadBraddA1/flex-drive-renamer.git ~/flex-drive-rena
 2. Run:
 
 ```bash
-flexdr
+/flexdr
 # or
-flexdr --csv "C:\Users\you\Downloads\flex-export.csv"
+/flexdrive
 ```
 
-3. Plug in the USB drive and wait for Windows/macOS to mount it.
-4. Scan the barcode on the drive (keyboard wedge → digits + Enter).
-5. Confirm the match → volume is renamed.
-6. Unplug, next stick — keep scanning.
+3. When asked for the CSV, **drag the file onto the terminal** (path pastes in) and press Enter — or pass `--csv path`.
+4. Plug in the USB drive and wait for it to mount.
+5. Scan the barcode. Flex scanners send `*1017048` then Enter — we strip the `*` automatically.
+6. Confirm → volume becomes `FSI_D_040`. Unplug and scan the next stick.
 
 Dry run (no rename):
 

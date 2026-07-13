@@ -5,7 +5,7 @@ import { stdin as input, stdout as output } from "node:process";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { loadFlexCsv, lookupBarcode } from "./csv.js";
+import { loadFlexCsv, lookupBarcode, normalizeDroppedPath } from "./csv.js";
 import {
   listRemovableDrives,
   findNewDrives,
@@ -39,10 +39,10 @@ Usage:
 
 Workflow:
   1. Export CSV from Flex (needs Barcode + Stencil columns)
-  2. Run flexdr / /flexdr and pick the CSV
+  2. Run flexdr — drag the CSV onto the terminal when asked (or pass --csv)
   3. Plug in a USB drive
-  4. Scan its barcode (scanner types digits + Enter)
-  5. We match the barcode → Stencil name and rename the volume
+  4. Scan its barcode (Flex scanners send *CODE then Enter — we strip the *)
+  5. We match → FSI_D_## and rename the volume
   6. Unplug, next drive — rinse and repeat
 
 Options:
@@ -104,7 +104,7 @@ async function ask(rl, label, { defaultValue } = {}) {
 
 async function pickCsv(rl, provided) {
   if (provided) {
-    const resolved = path.resolve(provided);
+    const resolved = path.resolve(normalizeDroppedPath(provided));
     if (!fs.existsSync(resolved)) throw new Error(`CSV not found: ${resolved}`);
     return resolved;
   }
@@ -112,15 +112,18 @@ async function pickCsv(rl, provided) {
   printBanner();
   console.log(`${BOLD}Step 1 — Flex CSV${RESET}`);
   console.log(
-    `${DIM}Export from Flex with Barcode + Stencil columns (Name works too).${RESET}\n`
+    `${DIM}Export from Flex with Barcode + Stencil columns.${RESET}`
+  );
+  console.log(
+    `${DIM}Tip: drag the CSV file onto this terminal window to paste its path.${RESET}\n`
   );
 
   const sample = path.join(__dirname, "../test/fixtures/sample-flex.csv");
-  const typed = await ask(rl, "Path to CSV", {
+  const typed = await ask(rl, "CSV path (or drop file here)", {
     defaultValue: fs.existsSync(sample) ? sample : "",
   });
   if (!typed) throw new Error("CSV path required");
-  const resolved = path.resolve(typed.replace(/^["']|["']$/g, ""));
+  const resolved = path.resolve(normalizeDroppedPath(typed));
   if (!fs.existsSync(resolved)) throw new Error(`CSV not found: ${resolved}`);
   return resolved;
 }
@@ -211,7 +214,9 @@ async function runSession(rl, { catalog, dryRun, drive: forcedDrive }) {
 
     showStatus(base("Waiting for barcode scan…"));
     const scanned = (
-      await rl.question(`${YELLOW}▸${RESET} Scan barcode (or type it)… `)
+      await rl.question(
+        `${YELLOW}▸${RESET} Scan barcode (Flex *CODE + Enter is OK)… `
+      )
     ).trim();
 
     if (!scanned || scanned.toLowerCase() === "q" || scanned.toLowerCase() === "quit") {

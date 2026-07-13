@@ -143,9 +143,7 @@ export function loadFlexCsv(filePath, { labelPrefix = DEFAULT_LABEL_PREFIX } = {
 
   for (let r = 1; r < rows.length; r++) {
     const row = rows[r];
-    const barcode = String(row[barcodeIdx] ?? "")
-      .trim()
-      .replace(/\s+/g, "");
+    const barcode = normalizeBarcode(row[barcodeIdx] ?? "");
     const name = sanitizeVolumeLabel(String(row[nameIdx] ?? "").trim());
     if (!barcode || !name) {
       skipped += 1;
@@ -166,10 +164,43 @@ export function loadFlexCsv(filePath, { labelPrefix = DEFAULT_LABEL_PREFIX } = {
   };
 }
 
-export function lookupBarcode(catalog, scanned) {
-  const key = String(scanned || "")
+/**
+ * Normalize a barcode from Flex CSV or a wedge scanner.
+ * Flex scanners often prefix with * and send Enter after a good scan
+ * (Enter is handled by the terminal; we strip * here).
+ */
+export function normalizeBarcode(value) {
+  return String(value || "")
     .trim()
+    .replace(/^\*+/, "")
+    .replace(/\*+$/, "")
     .replace(/\s+/g, "");
+}
+
+/**
+ * Normalize a path pasted/dropped onto the terminal.
+ * Handles quotes and macOS backslash-escaped spaces.
+ */
+export function normalizeDroppedPath(input) {
+  let p = String(input || "").trim();
+  if (!p) return p;
+
+  // Strip matching quotes
+  if (
+    (p.startsWith('"') && p.endsWith('"')) ||
+    (p.startsWith("'") && p.endsWith("'"))
+  ) {
+    p = p.slice(1, -1);
+  }
+
+  // macOS Terminal drag-drop: /Users/me/My\ File.csv
+  p = p.replace(/\\(.)/g, "$1");
+
+  return p.trim();
+}
+
+export function lookupBarcode(catalog, scanned) {
+  const key = normalizeBarcode(scanned);
   if (!key) return null;
   return catalog.byBarcode.get(key) || null;
 }
