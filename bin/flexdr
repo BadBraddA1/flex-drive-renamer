@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# flexdr — Flex Drive Renamer
+set -euo pipefail
+
+resolve_root() {
+  local source="${BASH_SOURCE[0]}"
+  while [[ -L "$source" ]]; do
+    local dir
+    dir="$(cd -P "$(dirname "$source")" && pwd)"
+    source="$(readlink "$source")"
+    [[ "$source" != /* ]] && source="$dir/$source"
+  done
+  cd -P "$(dirname "$source")/.." && pwd
+}
+
+if [[ -n "${FLEX_DRIVE_RENAMER_HOME:-}" && -f "${FLEX_DRIVE_RENAMER_HOME}/src/cli.js" ]]; then
+  ROOT="$FLEX_DRIVE_RENAMER_HOME"
+else
+  ROOT="$(resolve_root)"
+fi
+
+exec node "$ROOT/src/cli.js" "$@"

@@ -1,0 +1,27 @@
+{
+  "name": "flex-drive-renamer",
+  "version": "0.1.0",
+  "description": "TUI: load Flex CSV (barcode + name), scan a drive barcode, rename the plugged-in volume. Works on Windows and macOS.",
+  "type": "module",
+  "bin": {
+    "flex-drive-renamer": "./src/cli.js",
+    "flexdr": "./src/cli.js"
+  },
+  "scripts": {
+    "start": "node src/cli.js",
+    "test": "node --test test/*.test.js",
+    "demo": "node src/cli.js --csv test/fixtures/sample-flex.csv --dry-run"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "keywords": [
+    "flex",
+    "usb",
+    "barcode",
+    "rename",
+    "windows",
+    "macos"
+  ],
+  "license": "MIT"
+}
