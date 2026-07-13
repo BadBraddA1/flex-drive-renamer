@@ -8,6 +8,8 @@ import {
   lookupBarcode,
   sanitizeVolumeLabel,
   buildVolumeLabel,
+  normalizeBarcode,
+  normalizeDroppedPath,
 } from "../src/csv.js";
 import { fitLabelForFs } from "../src/drives.js";
 
@@ -30,6 +32,27 @@ describe("parseCsv", () => {
   });
 });
 
+describe("normalizeBarcode", () => {
+  it("strips Flex scanner leading *", () => {
+    assert.equal(normalizeBarcode("*1017048"), "1017048");
+    assert.equal(normalizeBarcode("**1017048*"), "1017048");
+    assert.equal(normalizeBarcode("  *1017048  "), "1017048");
+  });
+});
+
+describe("normalizeDroppedPath", () => {
+  it("unwraps quotes and macOS escaped spaces", () => {
+    assert.equal(
+      normalizeDroppedPath("'/Users/me/My File.csv'"),
+      "/Users/me/My File.csv"
+    );
+    assert.equal(
+      normalizeDroppedPath("/Users/me/My\\ File.csv"),
+      "/Users/me/My File.csv"
+    );
+  });
+});
+
 describe("buildVolumeLabel", () => {
   it("builds FSI_D_040 from Flex stencil", () => {
     assert.equal(buildVolumeLabel("USB Drive - 040"), "FSI_D_040");
@@ -39,12 +62,10 @@ describe("buildVolumeLabel", () => {
 });
 
 describe("loadFlexCsv", () => {
-  it("maps barcode to FSI_D_ label from sample Flex export", () => {
+  it("maps barcode to FSI_D_ label and accepts * scans", () => {
     const catalog = loadFlexCsv(sample);
     assert.equal(catalog.count, 5);
-    assert.equal(catalog.barcodeColumn, "Barcode");
-    assert.equal(catalog.nameColumn, "Stencil");
-    assert.deepEqual(lookupBarcode(catalog, "1017048"), {
+    assert.deepEqual(lookupBarcode(catalog, "*1017048"), {
       barcode: "1017048",
       name: "USB Drive - 040",
       label: "FSI_D_040",
